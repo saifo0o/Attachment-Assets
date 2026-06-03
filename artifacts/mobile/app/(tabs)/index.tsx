@@ -71,14 +71,18 @@ export default function DashboardScreen() {
               {user.position} · {getDepartmentName(user.department_id)}
             </Text>
           </View>
-          <View style={styles.headerRight}>
+          <Pressable
+            style={({ pressed }) => [styles.headerRight, { opacity: pressed ? 0.7 : 1 }]}
+            onPress={() => router.push('/profile')}
+          >
             {unreadCount > 0 && (
               <View style={styles.notifBadge}>
                 <Text style={styles.notifCount}>{unreadCount}</Text>
               </View>
             )}
             <UserAvatar name={user.full_name} avatarColor={user.avatar_color} size={48} fontSize={18} />
-          </View>
+            <Feather name="chevron-down" size={14} color="rgba(255,255,255,0.6)" style={{ marginTop: 2 }} />
+          </Pressable>
         </View>
 
         {/* Stats row */}
