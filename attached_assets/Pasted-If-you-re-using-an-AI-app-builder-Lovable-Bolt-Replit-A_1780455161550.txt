@@ -1,0 +1,361 @@
+If you're using an AI app builder (Lovable, Bolt, Replit Agent, Cursor, Windsurf, v0, etc.), you want a prompt that defines the product, users, screens, workflows, and technical requirements clearly.
+
+---
+
+# Internal Employee App – AI Development Prompt
+
+Build a modern mobile-first Internal Employee Management Application for a hotel organization.
+
+## Overview
+
+Create a professional employee self-service platform that centralizes communication, leave management, company documents, and employee information.
+
+The application should reduce HR administrative work, improve employee communication, and provide staff with easy access to company resources.
+
+The design should be clean, modern, and enterprise-grade, similar to leading HR platforms such as Workday, BambooHR, and HiBob.
+
+---
+
+## User Roles
+
+### Employee
+
+Can:
+
+* View announcements
+* Access company documents and SOPs
+* View employee directory
+* Submit leave requests
+* View personal profile
+* Receive notifications
+
+### Manager
+
+Can:
+
+* Do everything an employee can do
+* Approve or reject leave requests
+* View requests from team members
+
+### Admin
+
+Can:
+
+* Manage employees
+* Manage departments
+* Publish announcements
+* Upload documents
+* View all leave requests
+* Manage user roles
+
+---
+
+## Core Modules
+
+### 1. Authentication
+
+Features:
+
+* Email login
+* Password login
+* Forgot password
+* Secure authentication
+* Role-based access control
+
+---
+
+### 2. Dashboard
+
+Display:
+
+Welcome section
+
+Show:
+
+* Employee name
+* Department
+* Position
+
+Quick actions:
+
+* Request Leave
+* View Documents
+* Employee Directory
+* Announcements
+
+Dashboard widgets:
+
+* Latest announcements
+* Pending leave requests
+* Recently uploaded documents
+
+---
+
+### 3. Employee Directory
+
+Features:
+
+* Search employees
+* Filter by department
+* Employee profile card
+
+Employee card contains:
+
+* Profile photo
+* Full name
+* Job title
+* Department
+* Phone number
+* Email address
+
+---
+
+### 4. Employee Profile
+
+Display:
+
+* Profile picture
+* Full name
+* Employee ID
+* Department
+* Position
+* Email
+* Phone
+
+Editable fields:
+
+* Phone number
+* Emergency contact
+
+Read-only fields:
+
+* Employee ID
+* Position
+* Department
+
+---
+
+### 5. Announcements
+
+Features:
+
+* Company announcements
+* Department announcements
+* Announcement categories
+
+Announcement fields:
+
+* Title
+* Description
+* Author
+* Date
+* Attachment support
+
+Admin can:
+
+* Create
+* Edit
+* Delete announcements
+
+---
+
+### 6. Leave Management
+
+Employee can:
+
+* Submit leave request
+
+Fields:
+
+* Leave type
+* Start date
+* End date
+* Reason
+
+Status:
+
+* Pending
+* Approved
+* Rejected
+
+Manager can:
+
+* Approve
+* Reject
+* Add comments
+
+Admin can:
+
+* View all requests
+
+---
+
+### 7. Document Library
+
+Categories:
+
+* SOPs
+* HR Policies
+* Employee Handbook
+* Forms
+
+Features:
+
+* Search documents
+* Download files
+* Preview PDFs
+* Category filtering
+
+Admin can:
+
+* Upload documents
+* Edit documents
+* Delete documents
+
+---
+
+### 8. Notifications
+
+Send notifications for:
+
+* New announcements
+* Leave approval
+* Leave rejection
+* New document upload
+
+Display:
+
+* Notification list
+* Read/unread status
+
+---
+
+## Database Structure
+
+### Users
+
+Fields:
+
+* id
+* employee_id
+* full_name
+* email
+* phone
+* role
+* department_id
+* position
+* profile_photo
+* created_at
+
+### Departments
+
+Fields:
+
+* id
+* name
+* description
+
+### Announcements
+
+Fields:
+
+* id
+* title
+* content
+* author_id
+* created_at
+
+### LeaveRequests
+
+Fields:
+
+* id
+* employee_id
+* leave_type
+* start_date
+* end_date
+* reason
+* status
+* manager_comment
+* created_at
+
+### Documents
+
+Fields:
+
+* id
+* title
+* category
+* file_url
+* uploaded_by
+* created_at
+
+### Notifications
+
+Fields:
+
+* id
+* user_id
+* title
+* message
+* read_status
+* created_at
+
+---
+
+## UI Requirements
+
+* Modern enterprise design
+* Mobile-first responsive layout
+* Dark mode support
+* Clean typography
+* Dashboard cards
+* Consistent spacing
+* Professional HR software appearance
+
+---
+
+## Technical Requirements
+
+Frontend:
+
+* React
+* Next.js
+* TypeScript
+* Tailwind CSS
+
+Backend:
+
+* Supabase
+
+Features:
+
+* Authentication
+* Database
+* Storage
+* Row-level security
+
+Architecture:
+
+* Scalable
+* Modular
+* Production-ready
+
+---
+
+## Deliverables
+
+Generate:
+
+1. Complete application architecture
+2. Database schema
+3. API structure
+4. Folder structure
+5. Responsive UI screens
+6. Authentication flow
+7. Leave approval workflow
+8. Admin dashboard
+9. Employee dashboard
+10. Production-ready code
+
+The application should be fully functional, deployable, and ready for real employee use with clean, maintainable code and enterprise-level UX.
