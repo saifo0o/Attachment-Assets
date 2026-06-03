@@ -1,10 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
+  Animated,
   FlatList,
   Platform,
   Pressable,
+  RefreshControl,
   StyleSheet,
   Text,
   View,
@@ -19,6 +21,7 @@ import { AppNotification, NotificationType } from '@/types';
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
   const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'Just now';
   if (mins < 60) return `${mins}m ago`;
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `${hrs}h ago`;
@@ -45,6 +48,7 @@ export default function NotificationsScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { notifications, markNotificationRead, markAllNotificationsRead } = useAppData();
+  const [refreshing, setRefreshing] = useState(false);
 
   const myNotifs = useMemo(
     () =>
@@ -55,6 +59,13 @@ export default function NotificationsScreen() {
   );
 
   const unreadCount = myNotifs.filter((n) => !n.read_status).length;
+  const unread = myNotifs.filter((n) => !n.read_status);
+  const read = myNotifs.filter((n) => n.read_status);
+
+  const handleRefresh = useCallback(() => {
+    setRefreshing(true);
+    setTimeout(() => setRefreshing(false), 800);
+  }, []);
 
   const handlePress = (n: AppNotification) => {
     markNotificationRead(n.id);
@@ -67,20 +78,35 @@ export default function NotificationsScreen() {
 
   const topPad = Platform.OS === 'web' ? 67 : insets.top;
 
+  const sections = [
+    ...(unread.length > 0 ? [{ type: 'header', key: 'unread-header', label: `UNREAD (${unread.length})` }] : []),
+    ...unread.map((n) => ({ type: 'notif', key: n.id, notif: n })),
+    ...(read.length > 0 ? [{ type: 'header', key: 'read-header', label: 'EARLIER' }] : []),
+    ...read.map((n) => ({ type: 'notif', key: n.id, notif: n })),
+  ];
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.topBar, { paddingTop: topPad + 12, backgroundColor: colors.card, borderBottomColor: colors.border }]}>
         <View style={styles.titleRow}>
           <View>
             <Text style={[styles.title, { color: colors.foreground }]}>Notifications</Text>
-            {unreadCount > 0 && (
+            {unreadCount > 0 ? (
               <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
                 {unreadCount} unread
+              </Text>
+            ) : (
+              <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+                All caught up
               </Text>
             )}
           </View>
           {unreadCount > 0 && (
-            <Pressable onPress={() => user && markAllNotificationsRead(user.id)}>
+            <Pressable
+              style={[styles.markAllBtn, { borderColor: colors.border }]}
+              onPress={() => user && markAllNotificationsRead(user.id)}
+            >
+              <Feather name="check-circle" size={14} color={colors.primary} />
               <Text style={[styles.markAll, { color: colors.primary }]}>Mark all read</Text>
             </Pressable>
           )}
@@ -88,19 +114,34 @@ export default function NotificationsScreen() {
       </View>
 
       <FlatList
-        data={myNotifs}
-        keyExtractor={(item) => item.id}
+        data={sections}
+        keyExtractor={(item) => item.key}
         contentContainerStyle={[
           styles.listContent,
           { paddingBottom: Platform.OS === 'web' ? 34 : 100 },
+          myNotifs.length === 0 && { flex: 1 },
         ]}
-        renderItem={({ item }) => (
-          <NotifItem notif={item} onPress={() => handlePress(item)} />
-        )}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
+        renderItem={({ item }) => {
+          if (item.type === 'header') {
+            return (
+              <Text style={[styles.sectionHeader, { color: colors.mutedForeground }]}>
+                {item.label}
+              </Text>
+            );
+          }
+          return <NotifItem notif={item.notif!} onPress={() => handlePress(item.notif!)} />;
+        }}
         ListEmptyComponent={
           <EmptyState icon="bell" title="All caught up" subtitle="No notifications yet" />
         }
-        scrollEnabled={!!myNotifs.length}
       />
     </View>
   );
@@ -109,34 +150,42 @@ export default function NotificationsScreen() {
 function NotifItem({ notif, onPress }: { notif: AppNotification; onPress: () => void }) {
   const colors = useColors();
   const iconColor = TYPE_COLORS[notif.type];
+  const scale = React.useRef(new Animated.Value(1)).current;
+
+  const onPressIn = () => Animated.spring(scale, { toValue: 0.97, useNativeDriver: true, speed: 30 }).start();
+  const onPressOut = () => Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 30 }).start();
 
   return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.item,
-        {
-          backgroundColor: notif.read_status ? colors.card : `${iconColor}08`,
-          borderColor: notif.read_status ? colors.border : `${iconColor}30`,
-          opacity: pressed ? 0.7 : 1,
-        },
-      ]}
-      onPress={onPress}
-    >
-      <View style={[styles.iconWrap, { backgroundColor: `${iconColor}18` }]}>
-        <Feather name={TYPE_ICONS[notif.type]} size={18} color={iconColor} />
-      </View>
-      <View style={styles.body}>
-        <View style={styles.bodyTop}>
-          <Text style={[styles.itemTitle, { color: colors.foreground }]} numberOfLines={1}>
-            {notif.title}
-          </Text>
-          {!notif.read_status && <View style={[styles.dot, { backgroundColor: iconColor }]} />}
+    <Pressable onPress={onPress} onPressIn={onPressIn} onPressOut={onPressOut}>
+      <Animated.View
+        style={[
+          styles.item,
+          {
+            backgroundColor: notif.read_status ? colors.card : `${iconColor}08`,
+            borderColor: notif.read_status ? colors.border : `${iconColor}40`,
+            transform: [{ scale }],
+          },
+        ]}
+      >
+        <View style={[styles.iconWrap, { backgroundColor: `${iconColor}18` }]}>
+          <Feather name={TYPE_ICONS[notif.type]} size={18} color={iconColor} />
         </View>
-        <Text style={[styles.itemMsg, { color: colors.mutedForeground }]} numberOfLines={2}>
-          {notif.message}
-        </Text>
-        <Text style={[styles.time, { color: colors.mutedForeground }]}>{timeAgo(notif.created_at)}</Text>
-      </View>
+        <View style={styles.body}>
+          <View style={styles.bodyTop}>
+            <Text style={[styles.itemTitle, { color: colors.foreground }]} numberOfLines={1}>
+              {notif.title}
+            </Text>
+            {!notif.read_status && <View style={[styles.dot, { backgroundColor: iconColor }]} />}
+          </View>
+          <Text style={[styles.itemMsg, { color: colors.mutedForeground }]} numberOfLines={2}>
+            {notif.message}
+          </Text>
+          <Text style={[styles.time, { color: colors.mutedForeground }]}>{timeAgo(notif.created_at)}</Text>
+        </View>
+        {(notif.type === 'announcement' || notif.type === 'leave') && notif.ref_id && (
+          <Feather name="chevron-right" size={16} color={colors.mutedForeground} style={{ alignSelf: 'center' }} />
+        )}
+      </Animated.View>
     </Pressable>
   );
 }
@@ -147,7 +196,24 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontFamily: 'Inter_700Bold', fontSize: 24 },
   subtitle: { fontFamily: 'Inter_400Regular', fontSize: 13, marginTop: 2 },
-  markAll: { fontFamily: 'Inter_500Medium', fontSize: 14 },
+  markAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  markAll: { fontFamily: 'Inter_500Medium', fontSize: 13 },
+  sectionHeader: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 11,
+    letterSpacing: 0.8,
+    marginTop: 8,
+    marginBottom: 4,
+    paddingHorizontal: 2,
+  },
   listContent: { padding: 16, gap: 8 },
   item: {
     flexDirection: 'row',

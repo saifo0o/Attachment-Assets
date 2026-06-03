@@ -1,9 +1,11 @@
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Animated,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -34,6 +36,23 @@ export default function DashboardScreen() {
   const { user } = useAuth();
   const { announcements, leaveRequests, documents, notifications, getDepartmentName } =
     useAppData();
+  const [refreshing, setRefreshing] = useState(false);
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(16)).current;
+
+  const nativeDriver = Platform.OS !== 'web';
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, { toValue: 1, duration: 400, useNativeDriver: nativeDriver }),
+      Animated.timing(slideAnim, { toValue: 0, duration: 400, useNativeDriver: nativeDriver }),
+    ]).start();
+  }, []);
+
+  const handleRefresh = useCallback(() => {
+    setRefreshing(true);
+    setTimeout(() => setRefreshing(false), 800);
+  }, []);
 
   if (!user) return null;
 
@@ -60,7 +79,16 @@ export default function DashboardScreen() {
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={[styles.content, { paddingTop: topPadding + 12, paddingBottom: Platform.OS === 'web' ? 34 : 100 }]}
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={handleRefresh}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
+        />
+      }
     >
+      <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
       {/* Header */}
       <View style={[styles.headerCard, { backgroundColor: colors.primary }]}>
         <View style={styles.headerTop}>
@@ -208,6 +236,7 @@ export default function DashboardScreen() {
           ))}
         </View>
       </View>
+      </Animated.View>
     </ScrollView>
   );
 }

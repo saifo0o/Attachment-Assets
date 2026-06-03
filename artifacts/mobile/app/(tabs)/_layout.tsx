@@ -7,6 +7,8 @@ import { Feather } from "@expo/vector-icons";
 import React from "react";
 import { Platform, StyleSheet, View, useColorScheme } from "react-native";
 
+import { useAppData } from "@/context/AppDataContext";
+import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 
 function NativeTabLayout() {
@@ -42,6 +44,18 @@ function ClassicTabLayout() {
   const isDark = colorScheme === "dark";
   const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
+
+  const { user } = useAuth();
+  const { notifications, leaveRequests } = useAppData();
+
+  const unreadNotifs = notifications.filter(
+    (n) => !n.read_status && (n.user_id === user?.id || n.user_id === "all")
+  ).length;
+
+  const pendingLeaves =
+    user?.role !== "employee"
+      ? leaveRequests.filter((l) => l.status === "pending").length
+      : 0;
 
   return (
     <Tabs
@@ -102,6 +116,8 @@ function ClassicTabLayout() {
         name="leave"
         options={{
           title: "Leave",
+          tabBarBadge: pendingLeaves > 0 ? pendingLeaves : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.accent, color: "#1B2B5E", fontSize: 10 },
           tabBarIcon: ({ color }) =>
             isIOS ? (
               <SymbolView name="calendar" tintColor={color} size={22} />
@@ -126,6 +142,8 @@ function ClassicTabLayout() {
         name="notifications"
         options={{
           title: "Alerts",
+          tabBarBadge: unreadNotifs > 0 ? unreadNotifs : undefined,
+          tabBarBadgeStyle: { backgroundColor: "#DC2626", fontSize: 10 },
           tabBarIcon: ({ color }) =>
             isIOS ? (
               <SymbolView name="bell" tintColor={color} size={22} />
